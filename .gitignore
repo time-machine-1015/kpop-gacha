@@ -1,0 +1,6 @@
+# 抓取/构建脚本与内部数据，不发布
+fetch-*.js
+build.ps1
+make-photo-map.ps1
+data-src/
+assets/cards/source-map.json
