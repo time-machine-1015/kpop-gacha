@@ -2709,9 +2709,9 @@ function binderTile(p,i,favored){
 }
 // A card the player has not met: a silhouette with its rarity, no name (like 指定兑换's SSR and UR).
 function veiledTile(p,i){
-  const grade=RARITIES[p.tier].key;
+  const XR=p.xr&&XR_CARDS.isXR(p.id),grade=XR?'XR':RARITIES[p.tier].key;
   return `<article class="binder-card binder-veiled rarity-frame ${grade}" style="--i:${Math.min(i,12)}" aria-label="未收集的 ${grade}">
-      <div class="binder-open"><span class="thumb pick-veiled">${cardArt(p,[336,520],true)}<span class="pv-mark" aria-hidden="true">?</span><span class="rarity ${grade}">${grade}</span></span>
+      <div class="binder-open"><span class="thumb pick-veiled">${cardArt(p,[336,520],true)}<span class="pv-mark" aria-hidden="true">?</span><span class="rarity ${grade}">${grade}</span>${XR?'<span class="xr-mini" aria-hidden="true">XR</span>':''}</span>
       <span class="binder-meta"><strong>???</strong><small>${safe(p.anime.work)}${p.anime.year?' · '+p.anime.year:''}</small></span></div>
     </article>`;
 }
@@ -2785,9 +2785,14 @@ function renderBinder(){
   }
   tierFilter.classList.toggle('active',binderTier!==null);
   tierFilter.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.tier)===binderTier)));
+  // XR cards the player has not met still show in the binder as veiled tiles, so the tier exists to aim for.
+  // They follow the same filters they can pass: no tier filter (XR is its own), no media/era filters, no favorites.
+  const ownedKeys=new Set(save.keys);
+  const xrVeiled=(!binderFilter&&binderMedia===null&&binderEra===null&&binderTier===null&&window.XR_CARDS)
+    ?[417,418,419].filter(id=>!ownedKeys.has(String(id))).map(id=>XR_CARDS.person(id)):[];
   updateBinderCount();
-  binderPage=renderPager(binderPage,keys.length,BINDER_PAGE);
-  if(keys.length===0){
+  binderPage=renderPager(binderPage,keys.length+xrVeiled.length,BINDER_PAGE);
+  if(keys.length+xrVeiled.length===0){
     list.innerHTML=`<p class="empty">${binderFilter?'暂无收藏':binderTier!==null||binderMedia!==null||binderEra!==null?'没有符合条件的卡':'暂无卡片'}</p>`;
     return;
   }
@@ -2795,7 +2800,10 @@ function renderBinder(){
   let people;
   if(binderSort==='hot')people=keys.slice().sort((a,b)=>ANIME.rank(a)-ANIME.rank(b)).slice(binderPage*BINDER_PAGE,(binderPage+1)*BINDER_PAGE).map(loadPerson);
   else{const end=keys.length-binderPage*BINDER_PAGE;people=keys.slice(Math.max(0,end-BINDER_PAGE),end).reverse().map(loadPerson);}
-  list.innerHTML=people.map((p,i)=>binderTile(p,i,favored)).join('');
+  // the veiled XR tiles ride the last page of the list, whatever the sort
+  const room=BINDER_PAGE-people.length;
+  if(room>0&&xrVeiled.length)people=people.concat(xrVeiled.slice(0,room));
+  list.innerHTML=people.map((p,i)=>ownedKeys.has(String(p.id))?binderTile(p,i,favored):veiledTile(p,i)).join('');
   mountArt(list);
 }
 function showBinder(){

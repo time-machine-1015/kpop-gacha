@@ -1662,7 +1662,7 @@ dialog.picker .dialog-head{margin-bottom:10px}
 .pick-card .pick-thumb{aspect-ratio:3/4}
 /* 指定兑换: an SSR or UR not owned yet, a silhouette with a question mark */
 .pick-veiled{background:var(--ink)}
-.pick-veiled>:not(.rarity):not(.pv-mark){filter:brightness(0);opacity:.85}
+.pick-veiled>:not(.rarity):not(.pv-mark):not(.xr-mini){filter:brightness(0);opacity:.85}
 .pv-mark{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--accent-ink)}
 .pick-card .pick-thumb>.rarity{position:absolute;z-index:2;left:4px;top:4px;font-size:9px;padding:.18em .42em}
 .dialog-body .pc-name{margin-top:2px;color:var(--ink);font-size:12px;letter-spacing:.02em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
