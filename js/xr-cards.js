@@ -3,7 +3,7 @@
    The renderer sees p.xr and gives the card its own look; the ceremony plays a longer, brighter XR light show. */
 window.XR_CARDS=(()=>{
 'use strict';
-const CHANCE=1/100;
+const CHANCE=1/10000;
 // The three cards. ids 417-419 (the pool tops out at 416); art sits in assets/cards/<id>.jpg like any card.
 const CARDS={
   417:{id:417,name:'Liz · 星辉',tier:4,xr:1,looks:99,work:'IVE',year:2021,mediaName:'其他公司',wish:'成为照亮所有人的那颗星',tags:['神颜认证','画报杀手','镜头感王者'],line:'颜值 99 · 全场唯一'},

@@ -2393,10 +2393,10 @@ function drawPack(key){
   }
   return people;
 }
-// XR: every pack created rolls its own shot at an XR card (js/xr-cards.js, 1%). It takes the pack's FIRST slot — a
+// XR: every pack created rolls its own shot at an XR card (js/xr-cards.js, 1/10000). It takes the pack's FIRST slot — a
 // ten-pull keeps its other nine cards, the XR simply reveals first among them. EVERY path that opens a pack rolls:
 // hand-tearing in createPending, and here for 十连's packs after the first and 全开's every pack, so the odds panel's
-// "任意卡包开启时都有 1% 概率" holds however the pack is opened (until kpop31 the batch paths skipped the roll, so an
+// "任意卡包开启时都有 1/10000 概率" holds however the pack is opened (until kpop31 the batch paths skipped the roll, so an
 // XR could only ever come out of a pack torn by hand).
 function drawPackWithXr(key){
   const people=drawPack(key);
@@ -4518,12 +4518,12 @@ function showOdds(){
   const left=E.pityLeft(save.gacha);
   sfx('nav');
   const now=E.levelOdds(save.level.lv);
-  openDialog('抽卡几率',`<p class="odds-sub">${save.level.lv} 级 · 升级后提升，越往后涨得越慢</p><div class="odds odds-lv"><div class="odds-head"><span></span><span>现在</span><span>上限</span></div>${RARITIES.map((r,i)=>`<div class="odds-row"><span class="rarity ${r.key}">${r.key}</span><b>${oddsPct(now,i)}</b><span class="odds-cap">${oddsPct(E.ODDS_LIMIT,i)}</span></div>`).join('')}<div class="odds-row"><span class="rarity XR">XR</span><b>1%</b><span class="odds-cap">任意卡包</span></div></div>
+  openDialog('抽卡几率',`<p class="odds-sub">${save.level.lv} 级 · 升级后提升，越往后涨得越慢</p><div class="odds odds-lv"><div class="odds-head"><span></span><span>现在</span><span>上限</span></div>${RARITIES.map((r,i)=>`<div class="odds-row"><span class="rarity ${r.key}">${r.key}</span><b>${oddsPct(now,i)}</b><span class="odds-cap">${oddsPct(E.ODDS_LIMIT,i)}</span></div>`).join('')}<div class="odds-row"><span class="rarity XR">XR</span><b>1/10000</b><span class="odds-cap">任意卡包</span></div></div>
     <p class="odds-sub">保底</p><div class="odds pity-rows">
       <div class="odds-row"><span class="rarity SR">SR</span><span>${E.PITY.sr} 抽内必出 SR 或以上</span><b>还差 ${left.sr} 抽</b></div>
       <div class="odds-row"><span class="rarity SSR">SSR</span><span>${E.PITY.ssr} 抽内必出 SSR 或以上</span><b>还差 ${left.ssr} 抽</b></div>
       <div class="odds-row"><span class="rarity UR">UR</span><span>${save.gacha.urSeen?`每 ${E.PITY.ur} 抽必出 UR`:`首张 UR ${E.PITY.urFirst} 抽内必出`}</span><b>还差 ${left.ur} 抽</b></div>
-    </div><p class="odds-note">每个十连至少 1 张 SSR 或以上。保底跨卡包累计；当前卡包没有那个稀有度时，保底留到下一个有的卡包兑现。<br><b>XR（超稀有彩蛋）</b>：任意卡包开启时都有 1% 概率在第一张位置出现（Liz·星辉 / 金敏智·星芒 / NewJeans·五重奏），十连保底不受影响。<br>注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
+    </div><p class="odds-note">每个十连至少 1 张 SSR 或以上。保底跨卡包累计；当前卡包没有那个稀有度时，保底留到下一个有的卡包兑现。<br><b>XR（超稀有彩蛋）</b>：任意卡包开启时都有 1/10000 概率在第一张位置出现（Liz·星辉 / 金敏智·星芒 / NewJeans·五重奏），十连保底不受影响。<br>注意：清理浏览器记录可能会导致游戏进度丢失！</p>`);
 }
 byId('levelInfo').addEventListener('click',showOdds);
 renderLevel();
