@@ -1790,3 +1790,19 @@ body.fresh .multi-open{visibility:hidden}
 .card-record .record-content{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .card-record .fc-glare{border-radius:17px}
 @media (prefers-reduced-motion:reduce){.card[data-fc]{cursor:auto}}
+
+/* ---- XR: the crossover tier above UR (js/xr-cards.js): platinum + rainbow ---- */
+.rarity-frame.XR{--slab:linear-gradient(135deg,#f4fff9 0%,#fff6c9 22%,#e9d5ff 44%,#d6f0ff 66%,#ffe2f2 84%,#fff9e8);--edge:#d8b96a;--edge2:#8a63d2}
+.card.XR .card-inner:after{background:linear-gradient(112deg,transparent 30%,#ffffff66 43%,#ffffff21 50%,transparent 58%) no-repeat,linear-gradient(112deg,#fff0,#ffffff4d,#ffffff0 30%),linear-gradient(112deg,#fff0,#ffd24d4d,#ff7ab84d,#6ab8ff4d,#c58bff4d,#fff0) no-repeat;background-size:280% 100%,340% 100%,420% 100%;background-position:var(--mx) 0,var(--mx) 0,var(--mx) 0}
+.portrait-grade.XR{background:linear-gradient(135deg,#12002a,#3a0a5c);box-shadow:inset 0 1px 0 #ffffffb3,0 0 10px #ffd60acc,0 2px 6px #0006}
+.portrait-grade.XR:before{content:"";position:absolute;inset:-2px;border-radius:99px;background:linear-gradient(90deg,#ffd60a,#ff7ab8,#6ab8ff,#c58bff,#ffd60a);z-index:-1;animation:xr-hue 2.2s linear infinite}
+.name-grade.XR{background:linear-gradient(135deg,#12002a,#3a0a5c);box-shadow:inset 0 1px 0 #ffffffb3,0 0 12px #ffd60ab3}
+.xr-badge{position:absolute;z-index:4;top:3cqi;left:3cqi;padding:.4em .95em;border-radius:99px;font-size:clamp(9px,3.6cqi,13px);font-weight:800;letter-spacing:.18em;color:#fff;text-shadow:0 1px 3px #000b;background:linear-gradient(135deg,#1a0533,#4a0a7a);box-shadow:inset 0 1px 0 #ffffffb3,0 0 14px #ff7ab899,0 2px 6px #0006;pointer-events:none;animation:xr-hue 2.2s linear infinite}
+.xr-aura{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;mix-blend-mode:screen;opacity:.55;
+  background:radial-gradient(120% 80% at 50% 0%,#ffffff59,transparent 60%),conic-gradient(from 0deg,#ffd60a26,#ff7ab826,#6ab8ff26,#c58bff26,#ffd60a26);animation:xr-hue 3s linear infinite}
+@keyframes xr-hue{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
+.ur-splash.xr b{background:linear-gradient(135deg,#fff8e7,#ffd60a 35%,#ff7ab8 62%,#c58bff);-webkit-background-clip:text;background-clip:text}
+.UR.XR .ur-motes i{box-shadow:0 0 6px #ffd60ad6,0 0 14px #ff7ab899}
+.life-span.XR:before,.radar-label.XR:before,.ability-tag.XR:before,.name-row .card-grade.XR:before{content:none}
+/* XR tiles in the binder */
+.xr-mini{position:absolute;z-index:3;top:6px;left:6px;padding:.28em .7em;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.14em;color:#fff;text-shadow:0 1px 3px #000b;background:linear-gradient(135deg,#1a0533,#4a0a7a);box-shadow:inset 0 1px 0 #ffffffb3,0 0 10px #ff7ab880;pointer-events:none;animation:xr-hue 2.2s linear infinite}

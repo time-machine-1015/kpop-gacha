@@ -55,6 +55,11 @@ function animeTags(card){
 function loadPerson(key){
   key=String(key);
   const known=ANIME_PEOPLE.get(key);if(known)return known;
+  // XR cards (ids 417+) live outside the 416 pool and carry their own shape (js/xr-cards.js)
+  if(window.XR_CARDS&&XR_CARDS.isXR(key)){
+    const xr=XR_CARDS.person(key);
+    if(xr){ANIME_PEOPLE.set(key,xr);return xr;}
+  }
   const card=ANIME.card(key);
   if(!card)throw new Error('unknown card '+key);
   const attributes=animeAttributes(card.attributes);
@@ -1114,6 +1119,8 @@ const STORE='kpop-archive-1'; // its own save, apart from the original's human-a
 let storageIssue=false;
 // a collection key is a Bangumi character id in the anime card pool
 function validKey(key){
+  // XR cards (417+) are not in the pool's index but are real cards; they survive a save reload
+  if(window.XR_CARDS&&XR_CARDS.isXR(key))return typeof key==='string'&&/^\d{1,9}$/.test(key);
   return typeof key==='string'&&/^\d{1,9}$/.test(key)&&ANIME.has(key);
 }
 function validPackKey(key){
@@ -1875,7 +1882,7 @@ function endCeremony(){
 function cardCenter(){const r=card.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,r];}
 const ctaRow=document.querySelector('.cta-row');
 // The card can be moved on from as soon as it has landed; the light show after it no longer holds the button.
-const REVEAL_DONE=[650,1250,2600,4100,6400],SSR_EFFECT_END=8400,UR_EFFECT_END=10200;
+const REVEAL_DONE=[650,1250,2600,4100,6400],SSR_EFFECT_END=8400,UR_EFFECT_END=10200,XR_EFFECT_END=12400;
 // The UR wish line: black, manga speed lines, the wish in the middle for about a second. It goes still at the
 // sound's breath (1.85 s after urBuild starts) and gives way to the drop at 2.0 s.
 function urCutinAt(at,person,start=0){
@@ -1893,8 +1900,9 @@ function urDropFx(cx,cy){
 }
 function ceremony(person){
   const tier=person.tier,colors=TIER_COLORS[tier],at=(ms,run)=>revealTimers.push(setTimeout(run,ms));
-  ceremonyLive={tier};
-  at(REVEAL_DONE[tier],()=>{ctaRow.classList.remove('waiting');ceremonyLive=null;if(!revealQueue.length)checkTrophies();});
+  ceremonyLive={tier,xr:!!person.xr};
+  // an XR card lands later than a UR (its show runs ~1s longer), so the buttons wait for its own beat
+  at(person.xr?7600:REVEAL_DONE[tier],()=>{ctaRow.classList.remove('waiting');ceremonyLive=null;if(!revealQueue.length)checkTrophies();});
   const present=()=>{
     cardStage.classList.remove('stack-pending');
     cardStage.classList.add('lit');
@@ -1934,6 +1942,45 @@ function ceremony(person){
     for(const d of [4200,4380,4560,4820,5100,5440])at(d,()=>sfx('bloop',3));
     at(5600,()=>{const end=performance.now()+2400;const drift=()=>{if(performance.now()>end||screen!=='result')return;floatDots(Math.random()*innerWidth,innerHeight*(.3+Math.random()*.6),3,2,40);revealTimers.push(setTimeout(drift,140));};drift();});
     at(SSR_EFFECT_END,()=>dimTo(0));
+    return;
+  }
+  // XR: the crossover tier. The UR ceremony's bones, but brighter and longer — a platinum starfall rises, the XR mark
+  // drops in white-hot, and the card lands under a double storm of petals, shards and rainbow bands.
+  if(person.xr){
+    dimTo(.95);sfx('urBuild');
+    rays.classList.remove('go');void rays.offsetWidth;rays.classList.add('go');
+    const cx=innerWidth/2,cy=innerHeight*.45,pulse=(k,scale)=>{ripples(cx,cy,[FX.holo[k%6]],1,big*scale,.9,0);beat.classList.remove('go');void beat.offsetWidth;beat.classList.add('go');};
+    [0,550,1000,1350,1650].forEach((d,i)=>at(d+350,()=>pulse(i,.3+i*.09)));
+    for(let i=0;i<10;i++)at(800+Math.pow(i/10,.6)*1400,()=>floatDots(cx+(Math.random()-.5)*innerWidth*.7,cy+(Math.random()-.5)*innerHeight*.45,4,3,26));
+    urCutinAt(at,person);
+    at(2600,()=>{ // the XR drop: platinum flash, the XR splash, prism shards, rainbow bands and a starfall
+      hideCutin();sfx('urDrop');
+      urSplash.querySelector('b').textContent='XR';urSplash.className='ur-splash ur xr';void urSplash.offsetWidth;urSplash.classList.add('go');
+      flash.className='flash UR';void flash.offsetWidth;flash.classList.add('go');
+      shardBurst(cx,cy,34);
+      band(FX.holo,{duration:3.4,thick:1.9,amp:34,alpha:.95});
+      band(FX.holo.slice().reverse(),{duration:3.6,thick:.9,amp:24,alpha:.55,delay:.35});
+      band(FX.gold,{duration:3.2,thick:.5,amp:16,alpha:.4,delay:.6});
+      bubble(innerWidth/2,innerHeight+10,70,{colors:[...FX.holo,...FX.gold],spreadX:innerWidth*.6,size:[4,18],rise:[150,360],life:[2.4,3.8],window:2.4});
+    });
+    for(let i=0;i<5;i++)at(3400+i*800+380,()=>pulse(i+4,.28));
+    at(4600,()=>{card.classList.add('foil');present();});
+    at(5700,()=>{
+      sfx('urShimmer');card.classList.add('dissolve');
+      const r=card.getBoundingClientRect(),start=performance.now(),dur=1500;
+      const shed=()=>{const k=(performance.now()-start)/dur;if(k>1||screen!=='result')return;
+        const y=r.top+r.height*k;for(let i=0;i<9;i++)emit(r.left+r.width*Math.random(),y,1,{colors:Math.random()<.5?FX.holo:FX.gold,angle:-Math.PI/2,spread:1.5,speed:[50,190],life:[.8,1.6],size:[1.2,3.4],gravity:-70,drag:1.6});
+        revealTimers.push(setTimeout(shed,30));};
+      shed();
+    });
+    at(7300,()=>{
+      sfx('urLand');card.classList.remove('foil','dissolve');
+      const [x,y,r]=cardCenter();ripples(x,y,colors,7,big*1.25,2.6,.22);floatDots(x,y,4,110,r.width*1.6);shardBurst(x,y,30);petalRain(60);
+      at(900,()=>{petalRain(34);shardBurst(x,y,14);});
+      for(let k=0;k<4;k++)at(k*220,()=>emit(innerWidth/2,-12,36,{colors:FX.holo,spread:TAU,speed:[30,170],life:[2.8,4.2],size:[2,4.6],gravity:150,drag:1.1,jitter:innerWidth*.6}));
+    });
+    at(8200,()=>{const end=performance.now()+3200;const drift=()=>{if(performance.now()>end||screen!=='result')return;floatDots(Math.random()*innerWidth,innerHeight*(.25+Math.random()*.6),4,3,44);petalRain(4);revealTimers.push(setTimeout(drift,120));};drift();});
+    at(XR_EFFECT_END,()=>{dimTo(0);rays.classList.remove('go');});
     return;
   }
   // UR: a beat builds, goes black with the wish line, drops into the UR mark, then the card arrives sheathed in
@@ -2004,11 +2051,15 @@ function cardGrade({tier,score},key=''){
   const grade=RARITIES[tier].key;
   return `<button type="button" class="rarity card-grade ${grade}" data-score-rank="${key}" aria-label="${grade} ${score}，查看卡片排名">${grade}<strong>${score}</strong></button>`;
 }
-const serial=p=>`<span class="serial">NO. ${String(p.id).padStart(6,'0')}</span>`; // the Bangumi character id
+const serial=p=>`<span class="serial">NO. ${String(p.id).padStart(6,'0')}${p.xr?' · XR':''}</span>`; // the Bangumi character id
 const GENDER_NAMES={F:'女',M:'男'};
 // a card's picture (or placeholder) inside a .portrait or .thumb box
 const cardArt=(p,size,lazy=false)=>AnimeFace.markup(p.anime,{size,lazy});
-const mountArt=root=>AnimeFace.mount(root,id=>ANIME.card(id));
+const mountArt=root=>AnimeFace.mount(root,id=>{
+  // XR cards live outside the pool; their placeholder draws from the XR shape (js/xr-cards.js)
+  if(window.XR_CARDS&&XR_CARDS.isXR(id)){const c=XR_CARDS.byId(id);return c?{id:c.id,work:c.work,name:c.name}:null;}
+  return ANIME.card(id);
+});
 const views={home:byId('homeView'),result:byId('resultView'),binder:byId('binderView'),market:byId('marketView'),trophy:byId('trophyView'),grid:byId('gridView')};
 const stage=byId('stage'),pouch=byId('pouch'),card=byId('personCard'),cardStage=byId('cardStage'),dialog=byId('dialog'),packWrap=byId('packWrap');
 let screen='home',viewed=null,resultSource='home',binderReturn=null,opening=false,binderFilter=false,binderTier=null,binderMedia=null,binderEra=null,binderPage=0,returnFocus=null;
@@ -2208,12 +2259,13 @@ function markCutName(){
 // `gain` is the 星辰 a just-drawn card gave because the player already had it (0 for a new card)
 function renderPerson(p,source,animate=false,gain=0){
   viewed=p;resultSource=source;
+  const XR=p.xr&&window.XR_CARDS&&XR_CARDS.isXR(p.id); // the three XR crossover cards
   {const owner=save.pastLives?.[personKey(p)],line=byId('pastLine');line.hidden=!owner;line.textContent=owner?owner+'的前世是：':'';}
   endCeremony();
   const reveal=animate&&!motion.matches;
   const shown=p.tier===4?1:TAGS_PER_ROW; // the UR card is narrower and its picture taller: one talent row, the rest behind 查看更多
   const tags=p.tags.slice(0,shown).map(tagMarkup).join('')+(p.tags.length>shown?`<button class="ability-more" data-more-tags>查看更多<b>${p.tags.length}</b></button>`:'');
-  const a=p.anime,grade=RARITIES[p.tier].key;
+  const a=p.anime,grade=XR?'XR':RARITIES[p.tier].key;
   // 原名 · 组合 on the first line, 年份 · 媒介 · 性别 on the second
   const cut=(text,max)=>{const chars=[...text];return chars.length>max?chars.slice(0,max-1).join('')+'…':text;};
   const first=[a.ja&&a.ja!==a.name?cut(a.ja,20):'',cut(a.work,20)].filter(Boolean).map(safe).join(' · ');
@@ -2221,9 +2273,9 @@ function renderPerson(p,source,animate=false,gain=0){
   // SR and better show their wish; N and R show the Bangumi summary, filled in once its shard has loaded
   const wish=p.wish?`<p class="wish"><b>愿望</b>「${safe(p.wish)}」</p>`:`<p class="wish summary" data-summary="${p.id}" hidden><b>简介</b><span></span></p>`;
   cardStage.className='card-stage '+grade+(reveal?'':' lit');
-  card.className=`card rarity-frame ${grade}${reveal?' hold':''}`;
+  card.className=`card rarity-frame ${grade}${XR?' XR':''}${reveal?' hold':''}`;
   renderCardStack(source==='home'&&revealTotal>1?revealTotal:0,reveal);
-  card.innerHTML=`<div class="card-body">${[1,2,3].map(z=>`<i class="edge" style="--z:-${z}px"></i>`).join('')}${reveal&&p.tier?'<div class="card-back" aria-hidden="true"></div>':''}<span class="fc-shadow" aria-hidden="true"></span><div class="card-inner">${reveal&&p.tier===4?'<div class="foil-skin" aria-hidden="true"><i></i></div>':''}${p.tier===3?`<div class="twinkles" aria-hidden="true">${'<i></i>'.repeat(11)}</div>`:''}${p.tier===4?`<div class="ur-motes" aria-hidden="true">${UR_MOTES}</div>`:''}<div class="portrait portrait-full">${cardArt(p,p.tier===4?[480,640]:[560,760])}<div class="portrait-meta">${serial(p)}</div><span class="rarity portrait-grade ${grade}">${grade}</span>${gain?`<span class="dupe-tag">重复 · +${gain} 星辰</span>`:''}<div class="portrait-scrim"><b${nameClass(nameOf(p))}>${safe(nameOf(p))}</b><span>${first}${a.year?` · ${a.year}年`:''}</span></div></div><span class="fc-glare" aria-hidden="true"></span></div>
+  card.innerHTML=`<div class="card-body">${[1,2,3].map(z=>`<i class="edge" style="--z:-${z}px"></i>`).join('')}${reveal&&p.tier?'<div class="card-back" aria-hidden="true"></div>':''}<span class="fc-shadow" aria-hidden="true"></span><div class="card-inner">${reveal&&(p.tier===4||XR)?'<div class="foil-skin" aria-hidden="true"><i></i></div>':''}${p.tier===3?`<div class="twinkles" aria-hidden="true">${'<i></i>'.repeat(11)}</div>`:''}${p.tier===4||XR?`<div class="ur-motes" aria-hidden="true">${UR_MOTES}</div>`:''}${XR?'<div class="xr-aura" aria-hidden="true"></div>':''}<div class="portrait portrait-full">${cardArt(p,p.tier===4||XR?[480,640]:[560,760])}<div class="portrait-meta">${serial(p)}</div><span class="rarity portrait-grade ${grade}">${grade}</span>${gain?`<span class="dupe-tag">重复 · +${gain} 星辰</span>`:''}${XR?'<span class="xr-badge" aria-hidden="true">XR</span>':''}<div class="portrait-scrim"><b${nameClass(nameOf(p))}>${safe(nameOf(p))}</b><span>${first}${a.year?` · ${a.year}年`:''}</span></div></div><span class="fc-glare" aria-hidden="true"></span></div>
     <div class="card-record"${reveal&&p.tier?' hidden':''}><div class="record"><div class="record-content"><div class="name-row"><span class="rarity name-grade ${grade}">${grade}</span><h2 id="personName" tabindex="-1"${nameClass(nameOf(p))} title="${safe(nameOf(p))}">${safe(nameOf(p)).replaceAll('·','⁠·')}</h2><span class="card-score" aria-label="${p.score} 分">${p.score}</span></div><p class="origin">${first}${second?'<br>'+second:''}</p>
     <dl class="life"><div><dt>人气排名</dt><dd>第<strong>${number(a.rank)}</strong>名</dd></div><div><dt>团内排名</dt><dd><strong>${number(a.workRank)}</strong> / ${number(a.workSize)}</dd></div><div><dt>出道年份</dt><dd>${a.year?`<strong>${a.year}</strong>年`:'未详'}</dd></div></dl>
     ${wish}
@@ -2413,6 +2465,14 @@ function createPending(){
   if(namePackKind()==='namesake'){
     pending=namesake(pastName);
     save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[],pity};
+    storeSave();counters();return;
+  }
+  // XR: every pack created rolls a 1/10000 shot at an XR card; it takes the pack's first slot and reveals first
+  const xrHit=window.XR_CARDS?XR_CARDS.roll():null;
+  if(xrHit!==null&&!(save.pending?.name)){
+    const xr=XR_CARDS.person(xrHit);
+    pending=xr;
+    save.pending={cards:[String(xrHit)],pack:save.currentPack,rest:[],pity};
     storeSave();counters();return;
   }
   const people=drawPack(save.currentPack);
@@ -2637,10 +2697,11 @@ function renderPager(page,count,size){
 function binderTile(p,i,favored){
   const key=personKey(p),active=favored.has(key);
   const label=active?'取消收藏':'收藏这张卡';
-  return `<article class="binder-card rarity-frame ${RARITIES[p.tier].key}" style="--i:${Math.min(i,12)}">
+  const XR=p.xr&&XR_CARDS.isXR(p.id),grade=XR?'XR':RARITIES[p.tier].key;
+  return `<article class="binder-card rarity-frame ${grade}" style="--i:${Math.min(i,12)}">
       <button type="button" class="binder-open" data-person="${key}">
-        <span class="thumb">${cardArt(p,[336,520],true)}</span>
-        <span class="binder-meta"><strong>${safe(nameOf(p))}</strong><small>${binderSort==='hot'?`第 ${number(ANIME.rank(p.id))} 名 · `:''}${safe(p.anime.work)}${p.anime.year?' · '+p.anime.year:''}</small></span>
+        <span class="thumb${XR?' xr-thumb':''}">${cardArt(p,[336,520],true)}${XR?'<span class="xr-mini" aria-hidden="true">XR</span>':''}</span>
+        <span class="binder-meta"><strong>${safe(nameOf(p))}</strong><small>${safe(p.anime.work)}${p.anime.year?' · '+p.anime.year:''}</small></span>
       </button>
       <div class="portrait-meta binder-portrait-meta">${serial(p)}${cardGrade(p,key)}</div>${save.dupes[key]?`<span class="dupe-count" aria-label="抽到过 ${save.dupes[key]+1} 次">×${save.dupes[key]+1}</span>`:''}
       <button type="button" class="binder-favorite favorite" data-favorite="${key}" aria-pressed="${active}" aria-label="${label}" title="${label}">${icon('heart')}</button>
@@ -4672,7 +4733,7 @@ const trophyMemo=new Map();
 function trophyStats(){
   const facts=save.keys.map(key=>{
     let m=trophyMemo.get(key);
-    if(!m){const card=ANIME.card(key);if(!card)return null;m=TROPHY.facts(card);trophyMemo.set(key,m);}
+    if(!m){const card=window.XR_CARDS&&XR_CARDS.isXR(key)?XR_CARDS.person(key).anime:ANIME.card(key);if(!card)return null;m=TROPHY.facts(card);trophyMemo.set(key,m);}
     return m;
   }).filter(Boolean);
   return {...TROPHY.stats(facts),total:0};

@@ -139,7 +139,10 @@ function summary(id){
 const isJapanese=text=>/[぀-ゖ]/.test(text)&&!/[的是了们这个她他]/.test(text);
 
 window.AnimeFace={
-  setArt(ids){artIds=new Set((ids??[]).map(Number));},
+  setArt(ids){artIds=new Set((ids??[]).map(Number));
+    // the XR crossover cards (417+) keep their art outside the manifest; they are always shown with their picture
+    if(window.XR_CARDS)for(const id of [417,418,419])artIds.add(id);
+  },
   hasArt,artUrl,markup,mount,image,summary,isJapanese,paintPlaceholder,workHue,fanColors,TALL_RATIO,
 };
 })();
