@@ -2069,7 +2069,7 @@ let binderSort='new'; // 全部 and 已收藏: 'new' = latest first, 'hot' = mos
 let binderMode='cards',binderWork=null,worksQuery='',worksPage=0,workPage=0,worksScroll=0;
 const WORKS_PAGE=30;
 const tierFilter=byId('tierFilter'),tierOfKey=new Map();
-tierFilter.innerHTML=RARITIES.map((rarity,tier)=>`<button type="button" class="rarity ${rarity.key}" data-tier="${tier}" aria-pressed="false">${rarity.key}</button>`).join('');
+tierFilter.innerHTML=RARITIES.map((rarity,tier)=>`<button type="button" class="rarity ${rarity.key}" data-tier="${tier}" aria-pressed="false">${rarity.key}</button>`).join('')+'<button type="button" class="rarity XR" data-tier="5" aria-pressed="false">XR</button>';
 // the binder sorts by media and by the decade of the work (the original sorted by region and era)
 const BINDER_ERAS=Object.entries(AnimePool.ERA_PACKS).map(([key,[from,to]])=>({key,from,to,label:from===null?'90年前':String(from).slice(2)+'年代'}));
 const binderEraOf=year=>year==null?-1:BINDER_ERAS.findIndex(({from,to})=>(from===null||year>=from)&&(to===null||year<to));
@@ -2467,15 +2467,14 @@ function createPending(){
     save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[],pity};
     storeSave();counters();return;
   }
-  // XR: every pack created rolls a 1/10000 shot at an XR card; it takes the pack's first slot and reveals first
+  // XR: every pack created rolls a 1/10000 shot at an XR card. It takes the pack's FIRST slot — a ten-pull
+  // keeps its other nine cards, the XR simply reveals first among them.
   const xrHit=window.XR_CARDS?XR_CARDS.roll():null;
-  if(xrHit!==null&&!(save.pending?.name)){
-    const xr=XR_CARDS.person(xrHit);
-    pending=xr;
-    save.pending={cards:[String(xrHit)],pack:save.currentPack,rest:[],pity};
-    storeSave();counters();return;
-  }
   const people=drawPack(save.currentPack);
+  if(xrHit!==null){
+    const xr=XR_CARDS.person(xrHit);
+    if(xr)people[0]=xr;
+  }
   pending=people[0];
   save.pending={cards:[personKey(pending)],pack:save.currentPack,rest:people.slice(1).map(who=>({key:personKey(who),tier:who.tier})),pity};
   storeSave();
@@ -2786,10 +2785,19 @@ function renderBinder(){
   tierFilter.classList.toggle('active',binderTier!==null);
   tierFilter.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.tier)===binderTier)));
   // XR cards the player has not met still show in the binder as veiled tiles, so the tier exists to aim for.
-  // They follow the same filters they can pass: no tier filter (XR is its own), no media/era filters, no favorites.
+  // The XR filter (binderTier===5) shows only XR cards: owned ones plus the veiled rest.
   const ownedKeys=new Set(save.keys);
-  const xrVeiled=(!binderFilter&&binderMedia===null&&binderEra===null&&binderTier===null&&window.XR_CARDS)
+  const xrOwned=window.XR_CARDS?[417,418,419].filter(id=>ownedKeys.has(String(id))).map(id=>XR_CARDS.person(id)):[];
+  const xrVeiled=(!binderFilter&&binderTier===null&&binderMedia===null&&binderEra===null&&window.XR_CARDS)
     ?[417,418,419].filter(id=>!ownedKeys.has(String(id))).map(id=>XR_CARDS.person(id)):[];
+  if(binderTier===5){
+    const xrAll=xrOwned.concat(xrVeiled);
+    updateBinderCount();
+    binderPage=renderPager(binderPage,xrAll.length,BINDER_PAGE);
+    if(!xrAll.length){list.innerHTML='<p class="empty">没有符合条件的卡</p>';return;}
+    list.innerHTML=xrAll.slice(binderPage*BINDER_PAGE,(binderPage+1)*BINDER_PAGE).map((p,i)=>ownedKeys.has(String(p.id))?binderTile(p,i,favored):veiledTile(p,i)).join('');
+    mountArt(list);return;
+  }
   updateBinderCount();
   binderPage=renderPager(binderPage,keys.length+xrVeiled.length,BINDER_PAGE);
   if(keys.length+xrVeiled.length===0){
@@ -3096,9 +3104,9 @@ function tenTimer(ms,run){const id=setTimeout(()=>{ten?.timers.delete(id);run();
 function tenClearTimers(){if(!ten)return;for(const id of ten.timers)clearTimeout(id);ten.timers.clear();}
 const tenTile=i=>tenCards.children[i];
 function tenTileMarkup(p,i,gain){
-  const grade=RARITIES[p.tier].key,name=nameOf(p);
+  const XR=p.xr&&XR_CARDS.isXR(p.id),grade=XR?'XR':RARITIES[p.tier].key,name=nameOf(p);
   return `<button type="button" class="ten-card ${grade}${ten.up[i]?' up':' down'}" data-ten="${i}" role="listitem" style="--i:${i}" aria-label="${ten.up[i]?safe(grade+' '+name):'未翻开'}">`+
-    `<span class="tc-flip"><span class="tc-face rarity-frame ${grade}"><span class="tc-art">${cardArt(p,[240,320])}${gain?`<span class="tc-dupe">+${gain} 星辰</span>`:''}</span>`+
+    `<span class="tc-flip"><span class="tc-face rarity-frame ${grade}"><span class="tc-art">${cardArt(p,[240,320])}${gain?`<span class="tc-dupe">+${gain} 星辰</span>`:''}${XR?'<span class="xr-mini" aria-hidden="true">XR</span>':''}</span>`+
     `${p.tier>=3?'<span class="tc-holo" aria-hidden="true"></span>':''}<span class="rarity tc-grade ${grade}">${grade}</span><span class="tc-name">${safe(name)}</span></span>`+
     `<span class="tc-back" aria-hidden="true"><b>${p.tier>=3?'点击揭晓':''}</b></span></span><span class="tc-glow" aria-hidden="true"></span></button>`;
 }

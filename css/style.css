@@ -293,6 +293,8 @@ dialog::backdrop{background:#1a141f73}
 
 /* ---- rarity chips & holo ---- */
 .rarity.UR,.ability-tag.UR b{color:#fff;text-shadow:0 1px 1.5px #00000080;background:var(--holo) 0 0/200% 100%;animation:holo-slide 2.6s linear infinite}
+.rarity.XR{color:#fff;text-shadow:0 1px 1.5px #00000080;background:linear-gradient(105deg,#ffd60a,#ff7ab8,#6ab8ff,#c58bff,#ffd60a) 0 0/220% 100%;animation:holo-slide 2.2s linear infinite}
+.tier-filter .rarity.XR{border:1px solid #d8b96a80}
 .life .rare-life.UR dd,.radar-label.UR b,.rank-panel.UR strong{background:linear-gradient(110deg,#e11d74,#e07a00,#0f9d6e,#2563eb,#8b3df0,#e11d74) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:holo-slide 2.6s linear infinite}
 .life-line.UR i{background:var(--holo) 0 0/200% 100%;animation:holo-slide 2.6s linear infinite}
 .record-content{isolation:isolate}
