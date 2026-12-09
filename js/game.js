@@ -2393,6 +2393,20 @@ function drawPack(key){
   }
   return people;
 }
+// XR: every pack created rolls its own shot at an XR card (js/xr-cards.js, 1%). It takes the pack's FIRST slot — a
+// ten-pull keeps its other nine cards, the XR simply reveals first among them. EVERY path that opens a pack rolls:
+// hand-tearing in createPending, and here for 十连's packs after the first and 全开's every pack, so the odds panel's
+// "任意卡包开启时都有 1% 概率" holds however the pack is opened (until kpop31 the batch paths skipped the roll, so an
+// XR could only ever come out of a pack torn by hand).
+function drawPackWithXr(key){
+  const people=drawPack(key);
+  const xrHit=window.XR_CARDS?XR_CARDS.roll():null;
+  if(xrHit!==null){
+    const xr=XR_CARDS.person(xrHit);
+    if(xr)people[0]=xr;
+  }
+  return people;
+}
 // Bookkeeping for one drawn card (anime-economy.js collect): the pity counters move; a new card joins the collection,
 // one already owned turns into 星辰. Returns the 星辰 it gave (0 for a new card).
 function collectCard(who){
@@ -2467,14 +2481,7 @@ function createPending(){
     save.pending={cards:[personKey(pending)],pack:save.currentPack,name:pastName,rest:[],pity};
     storeSave();counters();return;
   }
-  // XR: every pack created rolls a 1/10000 shot at an XR card. It takes the pack's FIRST slot — a ten-pull
-  // keeps its other nine cards, the XR simply reveals first among them.
-  const xrHit=window.XR_CARDS?XR_CARDS.roll():null;
-  const people=drawPack(save.currentPack);
-  if(xrHit!==null){
-    const xr=XR_CARDS.person(xrHit);
-    if(xr)people[0]=xr;
-  }
+  const people=drawPackWithXr(save.currentPack);
   pending=people[0];
   save.pending={cards:[personKey(pending)],pack:save.currentPack,rest:people.slice(1).map(who=>({key:personKey(who),tier:who.tier})),pity};
   storeSave();
@@ -3425,7 +3432,7 @@ function baseTen(){
   pending=null;save.pending=null;
   if(first.length<packCards(key))first.push(...drawPack(key).slice(first.length)); // an old pre-drawn pack kept only its first card
   open(first);
-  for(let n=1;n<count;n++)open(drawPack(key));
+  for(let n=1;n<count;n++)open(drawPackWithXr(key)); // every pack of the 连开 rolls its own XR shot, like the first
   save.packs[key]-=count;
   if(!save.packs[key]){delete save.packs[key];save.currentPack=ownedPacks()[0]??BASE_PACK;}
   storeSave();counters();
@@ -3666,7 +3673,7 @@ function startAllOpen(){
         people=[pending,...(save.pending.rest??[]).map(card=>loadPerson(card.key))];
         pending=null;save.pending=null;
         if(people.length<packCards(key))people.push(...drawPack(key).slice(people.length));
-      }else people=drawPack(key);
+      }else people=drawPackWithXr(key); // every 全开 pack rolls its own XR shot, like a hand-torn pack
       save.draws++;trophyDay();
       for(const who of people){
         const gain=collectCard(who);cards.push(who);gains.push(gain);
